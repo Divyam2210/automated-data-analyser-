@@ -320,45 +320,59 @@ def graph_selector(data, numeric_columns, categorical_columns, analysis_result):
          print("Please choose the correct thing")
 
 
-    grouped_data = data.groupby("condition")[numeric_columns].mean()
 
-    print(grouped_data)
+    required_columns = ["condition", "TP53_expression"]
+    required_groups = ["Control", "Drug_A", "Drug_B"]
 
-    grouped_stats = data.groupby("condition")["TP53_expression"].agg(['mean', 'std', 'count'])
+    if all(col in data.columns for col in required_columns):
 
-    grouped_stats["SEM"] = grouped_stats['std']/np.sqrt(grouped_stats['count'])
+        available_groups = data["condition"].unique()
+
+        if all(group in available_groups for group in required_groups):
+            grouped_data = data.groupby("condition")[numeric_columns].mean()
+        
+            print(grouped_data)
+        
+            grouped_stats = data.groupby("condition")["TP53_expression"].agg(['mean', 'std', 'count'])
+        
+            grouped_stats["SEM"] = grouped_stats['std']/np.sqrt(grouped_stats['count'])
+            
+            print(grouped_stats)
+        
+            sns.barplot(
+            data=data,
+            x="condition",
+            y="TP53_expression",
+            errorbar=("se", 1)
+        )
+        
+            plt.title("TP53 Expression Across Conditions")
+            plt.ylabel("TP53 Expression")
+            plt.show()
+        
+
+            control = data[data['condition'] == "Control"]["TP53_expression"] 
+            drug_a = data[data['condition'] == "Drug_A"]["TP53_expression"] 
+            drug_b = data[data['condition'] == "Drug_B"]["TP53_expression"] 
+        
+            f_value, p_value = stats.f_oneway(control, drug_a, drug_b)
+        
+            print('F-statistic: ', f_value)
+            print('p-value: ', p_value)
+        
+        
+            tukey = pairwise_tukeyhsd(
+            endog=data["TP53_expression"],
+            groups=data["condition"],
+            alpha=0.05
+        )
+        
+        
+            print(tukey)
+    else:
+        print("This analysis requires condition and TP53_expression columns.")
     
-    print(grouped_stats)
-
-    sns.barplot(
-    data=data,
-    x="condition",
-    y="TP53_expression",
-    errorbar=("se", 1)
-)
-
-    plt.title("TP53 Expression Across Conditions")
-    plt.ylabel("TP53 Expression")
-    plt.show()
-
-    control = data[data['condition'] == "Control"]["TP53_expression"] 
-    drug_a = data[data['condition'] == "Drug_A"]["TP53_expression"] 
-    drug_b = data[data['condition'] == "Drug_B"]["TP53_expression"] 
-
-    f_value, p_value = stats.f_oneway(control, drug_a, drug_b)
-
-    print('F-statistic: ', f_value)
-    print('p-value: ', p_value)
-
-
-    tukey = pairwise_tukeyhsd(
-    endog=data["TP53_expression"],
-    groups=data["condition"],
-    alpha=0.05
-)
-
-
-    print(tukey)
+    
 
 
 
